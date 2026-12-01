@@ -21,6 +21,7 @@ dependencies = [
   "pint>=0.23",
   "pypandoc>=1.12",
   "wand>=0.6.11",
+  "pypandoc-binary>=1.17",
 ]
 
 [project.urls]
