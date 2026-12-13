@@ -363,6 +363,15 @@ class HelpImplementationIssueCreator:
         
         return current_issue_new
 
+    #1221
+    @classmethod
+    def from_commit(cls, commit):
+        """It creates an issue from a commit message."""
+        message = commit.message.strip()
+        if not message:
+            raise ValueError("Commit message must not be empty")
+
+        return cls(goal=message.splitlines()[0])
 
     def __init__(
         self,
