@@ -4611,19 +4611,21 @@ class ReportWithHeader(Guide):
 
         col_type = r">{\centering\arraybackslash}m{2.5cm}"
 
+        line_break = r" \\ "
         table_code = (
             rf"\begin{{tabular}}{{|{col_type}|{col_type}|{col_type}|{col_type}|{col_type}|}} "
             r"\hiderowcolors "
             r"\hline "
             rf"\includegraphics[height=1.5cm]{{{image}}} & "
             rf"{col0} & "
-            rf"{col1.replace(chr(10), r' \\ ')} & "
-            rf"{col2.replace(chr(10), r' \\ ')} & "
+            rf"{col1.replace(chr(10), line_break)} & "
+            rf"{col2.replace(chr(10), line_break)} & "
             rf"{col3} \\ "
             r"\hline "
             r"\showrowcolors "
             r"\end{tabular}"
         )
+        
         self.preamble.append(Command("fancyhead", arguments=[NoEscape(table_code)], options=["C"]))
 
     #1199
