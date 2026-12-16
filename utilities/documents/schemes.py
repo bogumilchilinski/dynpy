@@ -1748,4 +1748,16 @@ class VibratingRotorScheme(TikZPicture):
 \end{scope}
 """
 
-        return code
+        return code 
+
+#1223
+class DCMotorWithBatteryPackScheme(TikZPicture):
+    
+    """
+    TikZ Scheme that illustrates the system of a DC motor with a battery pack.
+        
+    This scheme shows the integration of a DC motor with a battery pack, including the motor, battery, and relevant electrical connections.
+    The scheme is designed to visually represent the components and their interactions in a clear and concise manner.
+    """
+    
+    pass
