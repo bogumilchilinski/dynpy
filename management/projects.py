@@ -191,6 +191,15 @@ class Project(ABC):
 class CodeRepository(Project):
     pass
 
+#1222
+class Issue(ABC):
+    """
+    Abstract base class that represents an issue in an issue-tracking system.
+    """
+
+    pass
+
+
 
 class IssueEntry(ABC):
     """
