@@ -1760,4 +1760,72 @@ class DCMotorWithBatteryPackScheme(TikZPicture):
     The scheme is designed to visually represent the components and their interactions in a clear and concise manner.
     """
     
-    pass
+    def _scheme_desc(self):
+     
+        code = r"""
+    \begin{scope}[thick, >=stealth]
+      % --- ELECTRICAL PART ---
+      % Voltage source U_z
+      \draw (0,0) -- (0,1.15);
+      \draw (0,1.5) circle (0.35);
+      \node[scale=0.8] at (0,1.72) {$+$};
+      \node[scale=0.8] at (0,1.28) {$-$};
+      \node[left=8pt] at (0,1.5) {$U_z$};
+      \draw (0,1.85) -- (0,3);
+     
+      % Top branch: i_w, R_w, L_w
+      \draw[->] (0.3,2.65) -- (1.0,2.65) node[midway, below] {$i_w$};
+      \draw (0,3) to[european resistor, l=$R_w$] (3.4,3) to[european inductor, l=$L_w$] (6.8,3) -- (10,3);
+     
+      % Motor M
+      \draw (10,3) -- (10,2.45);
+      \draw (10,2) circle (0.45) node {M};
+      \node[left=14pt] at (9.7,2) {$e = k_e \omega_s$};
+      \draw (10,1.55) -- (10,0);
+     
+      % Bottom wire: battery R_1, L_1, C
+      \draw (0,0) -- (0.4,0) to[european resistor, l_=$R_1$] (2.4,0) to[european inductor, l_=$L_1$] (4.6,0)
+            to[C, l_=$C$] (8.4,0) -- (10,0);
+      \fill (4.6,0) circle (2pt);
+      \fill (8.4,0) circle (2pt);
+     
+      % Battery branch 2: R_2, L_2 (parallel to C)
+      \draw (4.6,0) -- (4.6,-1.4) to[european resistor, l_=$R_2$] (6.5,-1.4) to[european inductor, l_=$L_2$] (8.4,-1.4) -- (8.4,0);
+      \draw[->] (8.75,-0.25) -- (8.75,-1.0) node[midway, right] {$i_2$};
+     
+      % Battery frame
+      \draw[thin, dashed, rounded corners] (0.25,-2.35) rectangle (9.0,0.8);
+      \node[anchor=south west, font=\small] at (0.3,-2.35) {Battery};
+     
+      \node at (5,-2.9) {Electrical part};
+     
+      % --- MECHANICAL PART ---
+      % Shaft
+      \draw[line width=1.6pt] (10.45,2) -- (14.5,2);
+     
+      % Angular velocity omega_s
+      \draw[->, thin] (11.1,2.35) arc[start angle=150, end angle=30, radius=0.45];
+      \node[above] at (11.32,2.8) {$\omega_s$};
+     
+      % Damper B
+      \draw[thin] (11.6,2) -- (11.6,1.35);
+      \draw[thin] (11.35,1.35) rectangle (11.85,0.65);
+      \draw[thin] (11.42,1.0) -- (11.78,1.0);
+      \draw[thin] (11.6,0.65) -- (11.6,0.25);
+      \draw[thin] (11.25,0.25) -- (11.95,0.25);
+      \foreach \x in {11.3,11.45,11.6,11.75,11.9} {
+        \draw[thin] (\x,0.25) -- (\x-0.12,0.0);
+      }
+      \node[right=4pt] at (11.85,1.0) {$B$};
+     
+      % Inertia J
+      \node[draw, fill=gray!30, minimum width=0.45cm, minimum height=1.3cm, label=above:$J$] (Jblock) at (12.8,2) {};
+     
+      % Load torque M_obc
+      \draw[->] (14.6,2.65) arc[start angle=115, end angle=245, radius=0.72];
+      \node[right=4pt] at (14.75,2) {$M_{\mathrm{obc}}$};
+     
+      \node at (12.5,-2.9) {Mechanical part};
+    \end{scope}
+    """
+        return code
