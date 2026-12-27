@@ -207,12 +207,16 @@ class Issue(ABC):
         str
             The first line of the docstring, or an empty string if no docstring is present.
         """
+        import inspect
+        import re
+
         docstring = inspect.getdoc(self._obj)
         if not docstring:
             raise ValueError(f"{self._obj!r} has no docstring")
 
         first_line = docstring.splitlines()[0].strip()
-        goal = re.sub(r"^that\s+", "", first_line, flags=re.IGNORECASE)
+        parts = re.split(r"\bthat\b", first_line, maxsplit=1, flags=re.IGNORECASE)
+        goal = parts[1].strip() if len(parts) > 1 else first_line
         goal = goal.rstrip(".").strip()
 
         if not goal:

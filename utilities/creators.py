@@ -6,13 +6,14 @@ from datetime import datetime
 import pint
 
 
-import dynpy
-from dynpy.utilities.documents import document
-from dynpy.utilities.report import ReportText
-from dynpy.utilities.templates.document import Guide
+
+from .documents import document
+from .report import ReportText
+from .templates.document import Guide
 
 from .documents.reports import ODESystemOverviewReport
 from .report import Markdown
+from ..management.projects import Issue
 
 import pypandoc
 import html
@@ -310,7 +311,7 @@ class MeetingIssueCreator:
         return issue_meet, issue_time, issue_arrange, issue_guide
 
 
-class HelpImplementationIssueCreator:
+class HelpImplementationIssueCreator(Issue):
     """
     Example:
     from dynpy.utilities.creators import MeetingIssueCreator
