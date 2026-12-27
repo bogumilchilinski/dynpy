@@ -2098,7 +2098,7 @@ class ElsevierPaper(Document):
             for num, val in enumerate(container):
                 self.append(ReportText(val))
 
-
+#334
 class WutThesis(Document):
     """
     A class for creating a Warsaw University of Technology (WUT) thesis document.
@@ -2142,7 +2142,7 @@ class WutThesis(Document):
                 "headheight=50mm",
             ],
         ),
-        Package("microtype"),
+        #Package("microtype"),
         Package("authoraftertitle"),
         # Package('polski',options=['MeX']),
         # Package('geometry',options=['lmargin=25mm', 'rmargin=25mm',  'top=30mm', 'bmargin=25mm', 'headheight=50mm']),
@@ -2153,7 +2153,7 @@ class WutThesis(Document):
         Package("indentfirst"),
         Package("pdfpages"),
         Package("amsmath"),
-        Package("markdown"),
+        #Package("markdown"),
         Package("hyperref"),
         Command("newcommand{\praca}", arguments=["Praca dyplomowa"]),
         Command("newcommand{\dyplom}", arguments=["Magisterska"]),
