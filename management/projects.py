@@ -207,10 +207,18 @@ class Issue(ABC):
         str
             The first line of the docstring, or an empty string if no docstring is present.
         """
-        docstring = self.__doc__
-        if docstring:
-            return docstring.strip().splitlines()[0]
-        return ""
+        docstring = inspect.getdoc(self._obj)
+        if not docstring:
+            raise ValueError(f"{self._obj!r} has no docstring")
+
+        first_line = docstring.splitlines()[0].strip()
+        goal = re.sub(r"^that\s+", "", first_line, flags=re.IGNORECASE)
+        goal = goal.rstrip(".").strip()
+
+        if not goal:
+            raise ValueError(f"{self._obj!r} has no usable docstring summary")
+
+        return goal[0].lower() + goal[1:]
 
 
 class IssueEntry(ABC):
