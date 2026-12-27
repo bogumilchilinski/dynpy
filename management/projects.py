@@ -197,8 +197,20 @@ class Issue(ABC):
     Abstract base class that represents an issue in an issue-tracking system.
     """
 
-    pass
+    #1228
+    def derive_title_from_docstring(self) -> str:
+        """
+        Extracts the title of the issue from its docstring.
 
+        Returns
+        -------
+        str
+            The first line of the docstring, or an empty string if no docstring is present.
+        """
+        docstring = self.__doc__
+        if docstring:
+            return docstring.strip().splitlines()[0]
+        return ""
 
 
 class IssueEntry(ABC):
