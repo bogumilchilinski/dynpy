@@ -196,6 +196,24 @@ class Issue(ABC):
     """
     Abstract base class that represents an issue in an issue-tracking system.
     """
+    #1229
+    def update_on_github(self, issue_no, repository=None):
+        """
+        Updates an existing issue in the remote system.
+
+        Parameters
+        ----------
+        issue_no : int
+            Number of the issue to update.
+        repository : optional
+            Remote repository containing the issue.
+
+        Raises
+        ------
+        NotImplementedError
+            The method must be implemented by a subclass.
+        """
+        raise NotImplementedError
 
     #1228
     def derive_title_from_docstring(self) -> str:
