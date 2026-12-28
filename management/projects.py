@@ -199,21 +199,55 @@ class Issue(ABC):
     #1229
     def update_on_github(self, issue_no, repository=None):
         """
-        Updates an existing issue in the remote system.
+        Updates an existing issue in the GitHub system.
 
         Parameters
         ----------
         issue_no : int
             Number of the issue to update.
         repository : optional
-            Remote repository containing the issue.
+            Github repository containing the issue; must be provided.
+
+        Returns
+        -------
+        github.Issue.Issue
+            The retrieved issue.
+
+        Notes
+        -----
+        When changed, labels and assignees are replaced by this object's values.
 
         Raises
         ------
-        NotImplementedError
-            The method must be implemented by a subclass.
+        ValueError
+            If no repository is provided.
         """
-        raise NotImplementedError
+        if repository is None:
+            raise ValueError("A GitHub repository must be provided.")
+
+        issue = repository.get_issue(issue_no)
+        issue_data = self.get_issue_dict()
+        labels = [repository.get_label(label) for label in self._default_labels]
+        desired_label_names = {label.name for label in labels}
+        current_label_names = {label.name for label in issue.labels}
+        desired_assignees = set(self._assignees)
+        current_assignees = {assignee.login for assignee in issue.assignees}
+
+        updates = {}
+        for field in ("title", "body"):
+            if getattr(issue, field) != issue_data[field]:
+                updates[field] = issue_data[field]
+
+        if current_label_names != desired_label_names:
+            updates["labels"] = [label.name for label in labels]
+
+        if current_assignees != desired_assignees:
+            updates["assignees"] = self._assignees
+
+        if updates:
+            issue.edit(**updates)
+
+        return issue
 
     #1228
     def derive_title_from_docstring(self) -> str:
