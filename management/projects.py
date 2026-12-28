@@ -197,6 +197,26 @@ class Issue(ABC):
     Abstract base class that represents an issue in an issue-tracking system.
     """
 
+    def __init__(
+        self,
+        obj=None,
+        goal=None,
+        module=None,
+        no=None,
+        assignees=None,
+        done=False,
+        type='help',
+        *args,
+        **kwargs,
+    ):
+        self._obj = obj
+        self._module = module
+        self._issue_no = no
+        self._assignees = assignees if assignees is not None else []
+        self._done = done
+        self._type = type
+        self._goal = self.derive_title_from_docstring() if goal is None and obj is not None else goal
+
     @classmethod
     def from_github(cls, issue_no, repository=None):
         """
