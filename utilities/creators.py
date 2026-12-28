@@ -392,7 +392,9 @@ class HelpImplementationIssueCreator(Issue):
             self._issue_no = no
         if module is not None:
             self._module = module
-        if goal is not None:
+        if goal is None:
+            self._goal = self.derive_title_from_docstring()
+        else:
             self._goal = goal
 
         self._done = done
