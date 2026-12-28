@@ -606,25 +606,132 @@ class HelpImplementationIssueCreator(Issue):
             
         return f"Implementation of prototype of {obj_name} {obj_type} that {goal} (within #{issue_no} issue)."
     
-    def _get_commit(self):
+    def _get_commit(self, commit_type="prototype"):
         """
-        Returns a formatted commit message string mimicking git status output.
+        Provides an interface for code commititng.
+
+        The message contains the title from ``commit_title()`` and a proposed
+        change with the target object's source path relative to the repository
+        root. Branch information is read from the local repository and its
+        locally stored upstream reference; no fetch is performed. The listed
+        change is an example, and the target file is not necessarily staged.
+
+        The target object must have an inspectable source file inside a Git
+        working tree. This method requires GitPython and the Git executable.
+        Errors from source inspection, repository discovery, or Git are
+        propagated to the caller. No commit is created.
+
+        Parameters
+        ==========
+        commit_type : str or None, optional
+            Choose ``"prototype"``, ``"implementation"``, or
+            ``"development"`` for the proposed change. Defaults to
+            ``"prototype"``; ``None`` preserves the original title and
+            change description.
+
+        Returns
+        =======
+        str
+            The proposed message formatted as an example Git status.
+
+        Example
+        =======
+        >>> from dynpy.utilities.adaptable import NumericalAnalysisDataFrame
+        >>> creator = HelpImplementationIssueCreator(
+        ...     obj=NumericalAnalysisDataFrame, goal="presents numerical data",
+        ...     no=123, type="help"
+        ... )
+        >>> message = creator._get_commit(commit_type="development")
         """
+        from pathlib import Path
+        from git import Repo
+
         header = self.commit_title()
         obj_type = getattr(self, '_type', 'help').lower()
         
-        if obj_type == 'help':
-            action_desc = "help docstrings added"
+        if commit_type is None:
+            if obj_type == 'help':
+                action_desc = "help docstrings added"
+            else:
+                action_desc = f"{obj_type} prototype added"
         else:
-            action_desc = f"{obj_type} prototype added"
-        
+            prefixes = {
+                "prototype": "Implementation of prototype of ",
+                "implementation": "Implementation of ",
+                "development": "Development of ",
+            }
+            if commit_type not in prefixes:
+                raise ValueError(
+                    "commit_type must be 'prototype', 'implementation', "
+                    "'development', or None"
+                )
+            for prefix in ("Implementation of prototype of ", "Implementation of "):
+                if header.startswith(prefix):
+                    header = prefixes[commit_type] + header[len(prefix):]
+                    break
+            else:
+                raise ValueError(f"Unsupported commit title: {header!r}")
+
+            obj_name = self._obj.__qualname__
+            if inspect.isclass(self._obj):
+                obj_kind = "class"
+            elif inspect.ismethod(self._obj) or (
+                inspect.isfunction(self._obj)
+                and "." in obj_name
+                and ".<locals>." not in obj_name
+            ):
+                obj_kind = "method"
+            elif inspect.isfunction(self._obj):
+                obj_kind = "function"
+            elif inspect.ismodule(self._obj):
+                obj_kind = "module"
+            else:
+                obj_kind = obj_type
+
+            action_desc = {
+                "prototype": f"prototype of `{obj_name}` {obj_kind} added",
+                "implementation": f"`{obj_name}` {obj_kind} implemented",
+                "development": f"`{obj_name}` {obj_kind} improved",
+            }[commit_type]
+
+        obj_file = Path(inspect.getfile(self._obj)).resolve()
+        repo = Repo(obj_file.parent, search_parent_directories=True)
+        obj_path = obj_file.relative_to(repo.working_tree_dir).as_posix()
+
+        if repo.head.is_detached:
+            branch_line = f"HEAD detached at {repo.head.commit.hexsha[:7]}"
+            tracking_line = "No branch is currently checked out."
+        else:
+            branch = repo.active_branch
+            branch_line = f"On branch {branch.name}"
+            upstream = branch.tracking_branch()
+            if upstream is None:
+                tracking_line = "No upstream branch is available."
+            else:
+                counts = repo.git.rev_list(
+                    "--left-right", "--count", f"{branch.path}...{upstream.path}"
+                )
+                ahead, behind = map(int, counts.split())
+                if ahead == 0 and behind == 0:
+                    tracking_line = f"Your branch is up to date with '{upstream.name}'."
+                else:
+                    differences = []
+                    if ahead:
+                        differences.append(f"ahead by {ahead} commit(s)")
+                    if behind:
+                        differences.append(f"behind by {behind} commit(s)")
+                    tracking_line = (
+                        f"Your branch is {', '.join(differences)} "
+                        f"relative to '{upstream.name}'."
+                    )
+
         commit_message = (
-            f"{header}\n"
-            "On branch master\n"
-            "Your branch is up to date with 'origin/master'.\n"
+            f"{header}\n\n"
+            f"{branch_line}\n"
+            f"{tracking_line}\n\n"
             "Changes to be committed:\n"
-            "\n"
-            f"modified:   utilities/creators.py - {action_desc}"
+            "\t"
+            f"modified:   {obj_path} - {action_desc}."
         )
         
         return commit_message
