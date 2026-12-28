@@ -217,10 +217,11 @@ class Issue(ABC):
         self._type = type
         self._goal = self.derive_title_from_docstring() if goal is None and obj is not None else goal
 
+    #1230
     @classmethod
     def from_github(cls, issue_no, repository=None):
         """
-        Creates an issue from a GitHub repository by its number.
+        Creates an instance from a dynpy-generated GitHub issue.
 
         Parameters
         ----------
@@ -231,18 +232,41 @@ class Issue(ABC):
 
         Returns
         -------
-        github.Issue.Issue
-            The retrieved GitHub issue.
+        Issue
+            An instance of the calling class.
 
         Raises
         ------
         ValueError
-            If no repository is provided.
+            If no repository is provided or the title has an unsupported format.
         """
+        import importlib
+        import re
+
         if repository is None:
             raise ValueError("A GitHub repository must be provided.")
 
-        return repository.get_issue(issue_no)
+        issue = repository.get_issue(issue_no)
+        match = re.fullmatch(
+            r".+? of `(?P<target>[^`]+)` (?:class|method) "
+            r"(?:that|która) (?P<goal>.+) \(defined in `(?P<module>[^`]+)` module\)",
+            issue.title,
+        )
+        if match is None:
+            raise ValueError(f"Unsupported issue title: {issue.title!r}")
+
+        target = importlib.import_module(match.group("module"))
+        for name in match.group("target").split("."):
+            target = getattr(target, name)
+
+        return cls(
+            obj=target,
+            goal=match.group("goal"),
+            module=match.group("module"),
+            no=issue.number,
+            assignees=[assignee.login for assignee in issue.assignees],
+            done=issue.state == "closed",
+        )
 
     #1229
     def update_on_github(self, issue_no, repository=None):
