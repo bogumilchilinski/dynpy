@@ -196,6 +196,34 @@ class Issue(ABC):
     """
     Abstract base class that represents an issue in an issue-tracking system.
     """
+
+    @classmethod
+    def from_github(cls, issue_no, repository=None):
+        """
+        Creates an issue from a GitHub repository by its number.
+
+        Parameters
+        ----------
+        issue_no : int
+            Number of the issue to retrieve.
+        repository : github.Repository.Repository
+            PyGithub repository containing the issue.
+
+        Returns
+        -------
+        github.Issue.Issue
+            The retrieved GitHub issue.
+
+        Raises
+        ------
+        ValueError
+            If no repository is provided.
+        """
+        if repository is None:
+            raise ValueError("A GitHub repository must be provided.")
+
+        return repository.get_issue(issue_no)
+
     #1229
     def update_on_github(self, issue_no, repository=None):
         """
@@ -275,6 +303,8 @@ class Issue(ABC):
             raise ValueError(f"{self._obj!r} has no usable docstring summary")
 
         return goal[0].lower() + goal[1:]
+
+        
 
 
 class IssueEntry(ABC):
