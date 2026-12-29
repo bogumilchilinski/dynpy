@@ -1,3 +1,5 @@
+import html
+import inspect
 import re
 from collections import Counter
 
@@ -619,11 +621,12 @@ class ProjectSettings:
 #1231
 class ObjectDescription:
     """
-    Helper class that provides a description of a class, function, or method for documentation purposes.
+    Helper class that provides a description of a class, function, method, or property for documentation purposes.
 
-    The planned description includes the object's name, qualified name,
-    type, module, source file and line, signature, docstring, and whether it
-    is a class method.
+    The description includes the object's name, qualified name, type, module,
+    source file and line, signature, docstring, and whether it is a class
+    method. For properties, source information comes from the getter when
+    available. Modules and other objects can also be described.
 
     Parameters
     ----------
@@ -634,7 +637,133 @@ class ObjectDescription:
     -------
     >>> from dynpy.management.projects import Issue
     >>> description = ObjectDescription(Issue.from_github)
+    >>> description._info()["is_classmethod"]
+    True
     """
 
     def __init__(self, obj):
         self.obj = obj
+
+    def __str__(self):
+        return "\n".join(
+            f"{key}: " + str(value).replace("\n", "\n  ")
+            for key, value in self._info().items()
+        )
+
+    def __repr__(self):
+        info = self._info()
+        name = info["qualified_name"]
+        module = info["module"]
+        bound_instance_method = (
+            inspect.ismethod(self.obj) and not inspect.isclass(self.obj.__self__)
+        )
+        if info["type"] == "module" and all(
+            part.isidentifier() for part in name.split(".")
+        ):
+            reference = name
+        elif (
+            module
+            and all(part.isidentifier() for part in module.split("."))
+            and all(part.isidentifier() for part in name.split("."))
+            and not bound_instance_method
+        ):
+            reference = f"{module}.{name}"
+        else:
+            reference = repr(self.obj)
+        return f"{type(self).__name__}({reference})"
+
+    def _repr_markdown_(self):
+        def escape(value):
+            return (
+                html.escape(str(value), quote=False)
+                .replace("\\", "\\\\")
+                .replace("|", "\\|")
+                .replace("\r\n", "\n")
+                .replace("\r", "\n")
+                .replace("\n", "<br>")
+            )
+
+        rows = ["| Field | Value |", "| --- | --- |"]
+        rows.extend(
+            f"| {escape(key)} | {escape(value)} |"
+            for key, value in self._info().items()
+        )
+        return "\n".join(rows)
+
+    def _object_type(self, target, qualified_name):
+        if isinstance(self.obj, property):
+            return "property"
+        if inspect.isclass(target):
+            return "class"
+        if inspect.ismethod(target) or (
+            inspect.isfunction(target)
+            and "." in qualified_name
+            and ".<locals>." not in qualified_name
+        ):
+            return "method"
+        if inspect.isfunction(target):
+            return "function"
+        if inspect.ismodule(target):
+            return "module"
+        return "object"
+
+    def _is_classmethod(self):
+        if isinstance(self.obj, classmethod):
+            return True
+        if not (inspect.ismethod(self.obj) and inspect.isclass(self.obj.__self__)):
+            return False
+        return any(
+            isinstance(member, classmethod) and member.__func__ is self.obj.__func__
+            for owner in self.obj.__self__.__mro__
+            for member in vars(owner).values()
+        )
+
+    def _info(self):
+        """
+        Return a dictionary describing the object.
+
+        Source information and signatures that cannot be inspected are None;
+        their reasons are recorded in the ``unavailable`` dictionary. Method
+        detection for unbound functions uses their qualified names.
+        """
+        if isinstance(self.obj, classmethod):
+            target = self.obj.__func__
+        elif isinstance(self.obj, property) and self.obj.fget is not None:
+            target = self.obj.fget
+        else:
+            target = self.obj
+        name = getattr(target, "__name__", None)
+        if name is None:
+            name = str(target)
+        qualified_name = getattr(target, "__qualname__", name)
+        module = target.__name__ if inspect.ismodule(target) else getattr(
+            target, "__module__", None
+        )
+        unavailable = {}
+
+        def inspect_value(field, operation):
+            try:
+                value = operation()
+            except (TypeError, ValueError, OSError) as exc:
+                unavailable[field] = str(exc) or type(exc).__name__
+                return None
+            if value is None:
+                unavailable[field] = f"{field} is not available"
+            return value
+
+        source_file = inspect_value("file", lambda: inspect.getsourcefile(target))
+        line = inspect_value("line", lambda: inspect.getsourcelines(target)[1])
+        signature = inspect_value("signature", lambda: str(inspect.signature(target)))
+
+        return {
+            "name": name,
+            "qualified_name": qualified_name,
+            "type": self._object_type(target, qualified_name),
+            "is_classmethod": self._is_classmethod(),
+            "module": module,
+            "file": source_file,
+            "line": line,
+            "signature": signature,
+            "docstring": inspect.getdoc(self.obj if isinstance(self.obj, property) else target),
+            "unavailable": unavailable,
+        }
