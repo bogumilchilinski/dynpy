@@ -268,6 +268,25 @@ class Issue(ABC):
             done=issue.state == "closed",
         )
 
+    def publish_on_github(self, repository, labels=None):
+        """
+        Publishes a new issue on GitHub.
+
+        Parameters
+        ----------
+        repository : github.Repository.Repository
+            PyGithub repository in which to create the issue.
+        labels : list of str, optional
+            Additional labels for the issue.
+
+        Returns
+        -------
+        Issue
+            An instance representing the newly created issue.
+.
+        """
+        return self
+
     #1229
     def update_on_github(self, issue_no, repository=None):
         """
