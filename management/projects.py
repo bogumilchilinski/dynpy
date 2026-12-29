@@ -248,7 +248,7 @@ class Issue(ABC):
 
         issue = repository.get_issue(issue_no)
         match = re.fullmatch(
-            r".+? of `(?P<target>[^`]+)` (?:class|method) "
+            r".+? of `(?P<target>[^`]+)` (?:class|method|property) "
             r"(?:that|która) (?P<goal>.+) \(defined in `(?P<module>[^`]+)` module\)",
             issue.title,
         )

@@ -447,8 +447,9 @@ class HelpImplementationIssueCreator(Issue):
         results = []
         
         issue_no = self._issue_no
-        obj_class_module = str(self._obj.__module__)
-        obj_class_name = str(self._obj.__name__)
+        target = self._get_inspection_target()
+        obj_class_module = str(target.__module__)
+        obj_class_name = str(target.__name__)
 
         commits = repo.iter_commits(paths=obj_class_module, max_count=max_count)
 
@@ -465,6 +466,13 @@ class HelpImplementationIssueCreator(Issue):
         return results
         
 
+    def _get_inspection_target(self):
+        if isinstance(self._obj, property):
+            if self._obj.fget is None:
+                raise ValueError("A property must have a getter to identify its name and module.")
+            return self._obj.fget
+        return self._obj
+
     def _get_elems_dict(self):
 
         if self._done:
@@ -473,6 +481,7 @@ class HelpImplementationIssueCreator(Issue):
             tic = " "
 
         obj = self._obj
+        target = self._get_inspection_target()
 
         elems_dict = {
             "obj": obj,
@@ -481,8 +490,8 @@ class HelpImplementationIssueCreator(Issue):
             "issue_no+1": self._issue_no + 1,
             "issue_no+2": self._issue_no + 2,
             "issue_no+3": self._issue_no + 3,
-            "obj_class_module": obj.__module__,
-            "obj_class_name": obj.__name__,
+            "obj_class_module": target.__module__,
+            "obj_class_name": target.__name__,
             # 'date':self._date,
             # 'time':self._time,
             "tic": tic,
@@ -607,7 +616,7 @@ class HelpImplementationIssueCreator(Issue):
             return f"Implementation of help docstrings for class {obj_name} that {goal} (within #{issue_no} issue)."
             
         return f"Implementation of prototype of {obj_name} {obj_type} that {goal} (within #{issue_no} issue)."
-    
+    #1172
     def _get_commit(self, commit_type="prototype"):
         """
         Provides an interface for code commititng.
@@ -674,18 +683,21 @@ class HelpImplementationIssueCreator(Issue):
             else:
                 raise ValueError(f"Unsupported commit title: {header!r}")
 
-            obj_name = self._obj.__qualname__
-            if inspect.isclass(self._obj):
+            target = self._get_inspection_target()
+            obj_name = target.__qualname__
+            if isinstance(self._obj, property):
+                obj_kind = "property"
+            elif inspect.isclass(target):
                 obj_kind = "class"
-            elif inspect.ismethod(self._obj) or (
-                inspect.isfunction(self._obj)
+            elif inspect.ismethod(target) or (
+                inspect.isfunction(target)
                 and "." in obj_name
                 and ".<locals>." not in obj_name
             ):
                 obj_kind = "method"
-            elif inspect.isfunction(self._obj):
+            elif inspect.isfunction(target):
                 obj_kind = "function"
-            elif inspect.ismodule(self._obj):
+            elif inspect.ismodule(target):
                 obj_kind = "module"
             else:
                 obj_kind = obj_type
@@ -696,7 +708,7 @@ class HelpImplementationIssueCreator(Issue):
                 "development": f"`{obj_name}` {obj_kind} improved",
             }[commit_type]
 
-        obj_file = Path(inspect.getfile(self._obj)).resolve()
+        obj_file = Path(inspect.getfile(self._get_inspection_target())).resolve()
         repo = Repo(obj_file.parent, search_parent_directories=True)
         obj_path = obj_file.relative_to(repo.working_tree_dir).as_posix()
 
@@ -1042,28 +1054,33 @@ class MethodImplementationIssueCreator(HelpImplementationIssueCreator):
     _goal = "creates a part of a report"
     _module_pos = -1
 
+    def _target_kind(self):
+        return "property" if isinstance(self._obj, property) else "method"
+
     @property
     def title(self):
 
         issue_no = self._issue_no
-        obj_class_module = self._obj.__module__
-        obj_class_name = self._obj.__qualname__
+        target = self._get_inspection_target()
+        obj_class_module = target.__module__
+        obj_class_name = target.__qualname__
         goal = self._goal
 
         issue_type = self._issue_type
 
-        return f"{issue_type} of `{obj_class_name}` method that {goal} (defined in `{obj_class_module}` module)"
+        return f"{issue_type} of `{obj_class_name}` {self._target_kind()} that {goal} (defined in `{obj_class_module}` module)"
 
     @property
     def body_text(self):
 
         issue_no = self._issue_no
-        obj_class_module = self._obj.__module__
-        obj_class_name = self._obj.__qualname__
+        target = self._get_inspection_target()
+        obj_class_module = target.__module__
+        obj_class_name = target.__qualname__
         goal = self._goal
 
         issue_code_str = (
-            f"`{obj_class_name}` method is to implement in `{obj_class_module}` module. "
+            f"`{obj_class_name}` {self._target_kind()} is to implement in `{obj_class_module}` module. "
             + "It should provide code that {goal}."
         )
 
@@ -1072,14 +1089,18 @@ class MethodImplementationIssueCreator(HelpImplementationIssueCreator):
     @property
     def closing_comment_text(self):
 
-        obj_class_module = self._obj.__module__
-        obj_class_name = self._obj.__qualname__
+        target = self._get_inspection_target()
+        obj_class_module = target.__module__
+        obj_class_name = target.__qualname__
 
         comment_str_h1 = "> *Exemplary comment. You can copy example below and close issue with new comment or modify it and close the issue.* "
         comment_str_h2 = "*Remove this message or keep it if new comment is created.*"
 
         comment_str_2 = "The code was checked with the following call:"
-        comment_call_code = f"```python \nfrom {obj_class_module} import {obj_class_name} \n{obj_class_name}(None) \n```"
+        if isinstance(self._obj, property):
+            comment_call_code = f"```python \nimport {obj_class_module} \n{obj_class_module}.{obj_class_name} \n```"
+        else:
+            comment_call_code = f"```python \nfrom {obj_class_module} import {obj_class_name} \n{obj_class_name}(None) \n```"
 
         return (
             f"{comment_str_h1}{comment_str_h2}\n\n{comment_str_2}\n{comment_call_code}"
@@ -1089,13 +1110,12 @@ class MethodImplementationIssueCreator(HelpImplementationIssueCreator):
     def commit_title(self):
         
         issue_no = self._issue_no
-        obj_class_module = self._obj.__module__
-        obj_class_name = self._obj.__qualname__
+        obj_class_name = self._get_inspection_target().__qualname__
         goal = self._goal
 
         issue_type = self._issue_type
 
-        return f"{issue_type} of `{obj_class_name}` method that {goal} (within #{issue_no} issue)"
+        return f"{issue_type} of `{obj_class_name}` {self._target_kind()} that {goal} (within #{issue_no} issue)"
 
 
 class GitHubInterface:
