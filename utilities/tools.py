@@ -644,6 +644,24 @@ class ObjectDescription:
     def __init__(self, obj):
         self.obj = obj
 
+
+    @property
+    def description_dict(self):
+        """
+        Provides a dictionary with a description and classification of the object.
+
+        Returns
+        -------
+        dict
+            Description and classification of the object.
+
+        Raises
+        ------
+        NotImplementedError
+            The method is a prototype and has not been implemented yet.
+        """
+        raise NotImplementedError("Object description retrieval is not implemented yet.")
+
     def __str__(self):
         return "\n".join(
             f"{key}: " + str(value).replace("\n", "\n  ")
