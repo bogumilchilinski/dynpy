@@ -615,3 +615,26 @@ class ProjectSettings:
         self.project_name = project_name
         self.project_path = project_path
         self.settings = {}
+
+#1231
+class ObjectDescription:
+    """
+    Helper class that provides a description of a class, function, or method for documentation purposes.
+
+    The planned description includes the object's name, qualified name,
+    type, module, source file and line, signature, docstring, and whether it
+    is a class method.
+
+    Parameters
+    ----------
+    obj : object
+        Python object to describe.
+
+    Example
+    -------
+    >>> from dynpy.management.projects import Issue
+    >>> description = ObjectDescription(Issue.from_github)
+    """
+
+    def __init__(self, obj):
+        self.obj = obj
