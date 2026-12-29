@@ -268,6 +268,7 @@ class Issue(ABC):
             done=issue.state == "closed",
         )
 
+    #1227
     def publish_on_github(self, repository, labels=None):
         """
         Publishes a new issue on GitHub.
@@ -282,10 +283,31 @@ class Issue(ABC):
         Returns
         -------
         Issue
-            An instance representing the newly created issue.
-.
+            An instance of the calling class with the new issue number.
+
+        Notes
+        -----
+        The calling class must provide ``_default_labels``, ``get_issue_dict``,
+        and ``closing_comment_text``.
         """
-        return self
+        labels = self._default_labels + (labels if labels is not None else [])
+        issue_labels = [repository.get_label(label) for label in labels]
+        assignees = self._assignees
+
+        issue_help = repository.create_issue(
+            **self.get_issue_dict(), labels=issue_labels, assignees=assignees
+        )
+        issue_help.create_comment(self.closing_comment_text)
+
+        cls = self.__class__
+        return cls(
+            obj=self._obj,
+            goal=self._goal,
+            module=self._module,
+            no=issue_help.number,
+            assignees=assignees,
+            type=self._type,
+        )
 
     #1229
     def update_on_github(self, issue_no, repository=None):
