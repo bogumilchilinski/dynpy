@@ -323,8 +323,8 @@ class Issue(ABC):
 
         Returns
         -------
-        github.Issue.Issue
-            The retrieved issue.
+        Issue
+            An instance of the calling class representing the updated issue.
 
         Notes
         -----
@@ -360,7 +360,16 @@ class Issue(ABC):
         if updates:
             issue.edit(**updates)
 
-        return issue
+        cls = self.__class__
+        return cls(
+            obj=self._obj,
+            goal=self._goal,
+            module=self._module,
+            no=issue.number,
+            assignees=self._assignees,
+            done=issue.state == "closed",
+            type=self._type,
+        )
 
     #1228
     def derive_title_from_docstring(self) -> str:
