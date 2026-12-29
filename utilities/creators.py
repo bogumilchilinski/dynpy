@@ -924,6 +924,7 @@ class SyncIssueCreator(ReportComponentDevelopmentIssueCreator):
 
 
 class ClassImplementationIssueCreator(HelpImplementationIssueCreator):
+    """Issue creator that creates issues for implementing Python classes."""
 
     _default_labels = ["enhancement", "module"]
     _issue_type = "Implementation"
@@ -989,14 +990,12 @@ class ClassImplementationIssueCreator(HelpImplementationIssueCreator):
         return issue_code_str
 
     def commit_title(self):
-        
+
         issue_no = self._issue_no
-        obj_class_module = self._obj.__module__
         obj_class_name = self._obj.__name__
-        
-        issue_title = self.title
-        
-        return f"Implementation of prototype of `{obj_class_name}` class that {issue_title.split('that ')[-1]} (within #{issue_no} issue)."
+        goal = self._goal
+
+        return f"Implementation of prototype of `{obj_class_name}` class that {goal} (within #{issue_no} issue)"
 
 
 # Implementation of development issue creator - #1154
