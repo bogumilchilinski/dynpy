@@ -507,8 +507,59 @@ class Commit:
         self.commit_id = commit_id
         self.issue_id = issue_id
 
-
+#1224
 class ChangeSet(Commit):
     """Change set that represents set of changes for a commit related to an issue."""
 
-    pass
+    _prefixes = {
+        "prototype": "Implementation of prototype of",
+        "implementation": "Implementation of",
+        "development": "Development of",
+    }
+
+    _actions = {
+        "prototype": "prototype added",
+        "implementation": "implemented",
+        "development": "improved",
+    }
+
+    def __init__(self, obj, goal, issue_id, commit_type="prototype"):
+        if commit_type not in self._prefixes:
+            raise ValueError(f"Unsupported commit type: {commit_type!r}")
+
+        super().__init__(commit_id=None, issue_id=issue_id)
+        self.obj = obj
+        self.goal = goal
+        self.commit_type = commit_type
+
+    def _get_title(self):
+        """Generate a title for the proposed commit."""
+        from ..utilities.tools import ObjectDescription
+
+        info = ObjectDescription(self.obj)._info()
+        return (
+            f"{self._prefixes[self.commit_type]} "
+            f"`{info['qualified_name']}` {info['type']} that {self.goal} "
+            f"(within #{self.issue_id} issue)"
+        )
+
+    def _get_message(self):
+        """Generate a proposed message without inspecting staged changes."""
+        from pathlib import Path
+        from git import Repo
+        from ..utilities.tools import ObjectDescription
+
+        info = ObjectDescription(self.obj)._info()
+        if info["file"] is None:
+            reason = info["unavailable"].get("file", "unknown reason")
+            raise ValueError(f"Source file unavailable: {reason}")
+
+        source = Path(info["file"]).resolve()
+        repo = Repo(source.parent, search_parent_directories=True)
+        path = source.relative_to(Path(repo.working_tree_dir).resolve()).as_posix()
+
+        return (
+            f"{self._get_title()}\n\nProposed change:\n"
+            f"\t{path} - `{info['qualified_name']}` "
+            f"{info['type']} {self._actions[self.commit_type]}."
+        )
