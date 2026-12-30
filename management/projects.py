@@ -506,3 +506,9 @@ class Commit:
     def __init__(self, commit_id, issue_id):
         self.commit_id = commit_id
         self.issue_id = issue_id
+
+
+class ChangeSet(Commit):
+    """Change set that represents set of changes for a commit related to an issue."""
+
+    pass
