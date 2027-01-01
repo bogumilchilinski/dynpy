@@ -536,7 +536,7 @@ class ChangeSet(Commit):
         """Generate a title for the proposed commit."""
         from ..utilities.tools import ObjectDescription
 
-        info = ObjectDescription(self.obj)._info()
+        info = ObjectDescription(self.obj).description_dict
         return (
             f"{self._prefixes[self.commit_type]} "
             f"`{info['qualified_name']}` {info['type']} that {self.goal} "
@@ -549,7 +549,7 @@ class ChangeSet(Commit):
         from git import Repo
         from ..utilities.tools import ObjectDescription
 
-        info = ObjectDescription(self.obj)._info()
+        info = ObjectDescription(self.obj).description_dict
         if info["file"] is None:
             reason = info["unavailable"].get("file", "unknown reason")
             raise ValueError(f"Source file unavailable: {reason}")
