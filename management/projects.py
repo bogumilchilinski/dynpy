@@ -509,7 +509,26 @@ class Commit:
 
 #1224
 class ChangeSet(Commit):
-    """Change set that represents set of changes for a commit related to an issue."""
+    """
+    Change set that represents set of changes for a commit related to an issue.
+
+    Parameters
+    ----------
+    obj : object
+        Python object changed by the commit, for example a function or class.
+    goal : str
+        Short description of what the change achieves.
+    issue_id : int
+        Identifier of the related issue.
+    commit_type : {"prototype", "implementation", "development"}, optional
+        Determines the commit title and message prefix.
+
+    Example
+    -------
+    >>> from dynpy.management.projects import ChangeSet
+    >>> change = ChangeSet(ChangeSet._get_title, "generate a commit title", 123)
+    >>> change._get_title()
+    """
 
     _prefixes = {
         "prototype": "Implementation of prototype of",
