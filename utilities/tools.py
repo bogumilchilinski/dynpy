@@ -637,106 +637,16 @@ class ObjectDescription:
     -------
     >>> from dynpy.management.projects import Issue
     >>> description = ObjectDescription(Issue.from_github)
-    >>> description._info()["is_classmethod"]
+    >>> description.description_dict["is_classmethod"]
     True
     """
 
     def __init__(self, obj):
         self.obj = obj
 
-
+    #1232
     @property
     def description_dict(self):
-        """
-        Provides a dictionary with a description and classification of the object.
-
-        Returns
-        -------
-        dict
-            Description and classification of the object.
-
-        Raises
-        ------
-        NotImplementedError
-            The method is a prototype and has not been implemented yet.
-        """
-        raise NotImplementedError("Object description retrieval is not implemented yet.")
-
-    def __str__(self):
-        return "\n".join(
-            f"{key}: " + str(value).replace("\n", "\n  ")
-            for key, value in self._info().items()
-        )
-
-    def __repr__(self):
-        info = self._info()
-        name = info["qualified_name"]
-        module = info["module"]
-        bound_instance_method = (
-            inspect.ismethod(self.obj) and not inspect.isclass(self.obj.__self__)
-        )
-        if info["type"] == "module" and all(
-            part.isidentifier() for part in name.split(".")
-        ):
-            reference = name
-        elif (
-            module
-            and all(part.isidentifier() for part in module.split("."))
-            and all(part.isidentifier() for part in name.split("."))
-            and not bound_instance_method
-        ):
-            reference = f"{module}.{name}"
-        else:
-            reference = repr(self.obj)
-        return f"{type(self).__name__}({reference})"
-
-    def _repr_markdown_(self):
-        def escape(value):
-            return (
-                html.escape(str(value), quote=False)
-                .replace("\\", "\\\\")
-                .replace("|", "\\|")
-                .replace("\r\n", "\n")
-                .replace("\r", "\n")
-                .replace("\n", "<br>")
-            )
-
-        rows = ["| Field | Value |", "| --- | --- |"]
-        rows.extend(
-            f"| {escape(key)} | {escape(value)} |"
-            for key, value in self._info().items()
-        )
-        return "\n".join(rows)
-
-    def _object_type(self, target, qualified_name):
-        if isinstance(self.obj, property):
-            return "property"
-        if inspect.isclass(target):
-            return "class"
-        if inspect.ismethod(target) or (
-            inspect.isfunction(target)
-            and "." in qualified_name
-            and ".<locals>." not in qualified_name
-        ):
-            return "method"
-        if inspect.isfunction(target):
-            return "function"
-        if inspect.ismodule(target):
-            return "module"
-        return "object"
-
-    def _is_classmethod(self):
-        if isinstance(self.obj, classmethod):
-            return True
-        if not (inspect.ismethod(self.obj) and inspect.isclass(self.obj.__self__)):
-            return False
-        return any(
-            isinstance(member, classmethod) and member.__func__ is self.obj.__func__
-            for owner in self.obj.__self__.__mro__
-            for member in vars(owner).values()
-        )
-
-    def _info(self):
         """
         Return a dictionary describing the object.
 
@@ -785,3 +695,80 @@ class ObjectDescription:
             "docstring": inspect.getdoc(self.obj if isinstance(self.obj, property) else target),
             "unavailable": unavailable,
         }
+
+    def __str__(self):
+        return "\n".join(
+            f"{key}: " + str(value).replace("\n", "\n  ")
+            for key, value in self.description_dict.items()
+        )
+
+    def __repr__(self):
+        info = self.description_dict
+        name = info["qualified_name"]
+        module = info["module"]
+        bound_instance_method = (
+            inspect.ismethod(self.obj) and not inspect.isclass(self.obj.__self__)
+        )
+        if info["type"] == "module" and all(
+            part.isidentifier() for part in name.split(".")
+        ):
+            reference = name
+        elif (
+            module
+            and all(part.isidentifier() for part in module.split("."))
+            and all(part.isidentifier() for part in name.split("."))
+            and not bound_instance_method
+        ):
+            reference = f"{module}.{name}"
+        else:
+            reference = repr(self.obj)
+        return f"{type(self).__name__}({reference})"
+
+    def _repr_markdown_(self):
+        def escape(value):
+            return (
+                html.escape(str(value), quote=False)
+                .replace("\\", "\\\\")
+                .replace("|", "\\|")
+                .replace("\r\n", "\n")
+                .replace("\r", "\n")
+                .replace("\n", "<br>")
+            )
+
+        rows = ["| Field | Value |", "| --- | --- |"]
+        rows.extend(
+            f"| {escape(key)} | {escape(value)} |"
+            for key, value in self.description_dict.items()
+        )
+        return "\n".join(rows)
+
+    def _object_type(self, target, qualified_name):
+        if isinstance(self.obj, property):
+            return "property"
+        if inspect.isclass(target):
+            return "class"
+        if inspect.ismethod(target) or (
+            inspect.isfunction(target)
+            and "." in qualified_name
+            and ".<locals>." not in qualified_name
+        ):
+            return "method"
+        if inspect.isfunction(target):
+            return "function"
+        if inspect.ismodule(target):
+            return "module"
+        return "object"
+
+    def _is_classmethod(self):
+        if isinstance(self.obj, classmethod):
+            return True
+        if not (inspect.ismethod(self.obj) and inspect.isclass(self.obj.__self__)):
+            return False
+        return any(
+            isinstance(member, classmethod) and member.__func__ is self.obj.__func__
+            for owner in self.obj.__self__.__mro__
+            for member in vars(owner).values()
+        )
+
+    def _info(self):
+        return self.description_dict
